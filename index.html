@@ -113,7 +113,12 @@ body.touch .feld{height:52vh}
 body.touch #ordnerBtn{display:none}
 body.touch .hinweis{display:none}
 body.touch #handyHinweis{display:block}
+body.imRechnen #handyHinweis{display:none}
 #teppichInfo{text-align:center;color:#8a7f72;font-size:14px;min-height:18px;margin:-2px 0 2px}
+#karte .emo{display:block;font-size:clamp(48px,11vh,120px);line-height:1.1}
+@media (max-height:820px){#karte .emo{font-size:clamp(40px,8vh,80px)}#karte.quiz .txt{font-size:clamp(56px,11vh,120px)}}
+#karte .sil.frage{color:#b08900;background:#fff3c4;border-radius:14px;padding:0 .15em}
+#karte .sil.frage.geloest{color:#2e9e44;background:#e3f6e6}
 #karte.drei .txt{font-size:clamp(48px,11vw,150px)}
 #handyHinweis{display:none;text-align:center;color:#999;font-size:13px;margin-top:12px}
 body.touch #status{font-size:21px;margin-top:4px;min-height:0}
@@ -144,10 +149,10 @@ body.touch #gehoert,body.touch #mikinfo{font-size:14px;min-height:18px}
 .zahlpunkt{background:#fff;border:4px solid #90a4ae;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#333}
 .zahlpunkt.dran{border-color:#ffb400;background:#fff3c4;animation:puls 1.2s infinite}.zahlpunkt.erledigt{background:#c9f2d1;border-color:#2e9e44}
 .hoernchen{position:absolute;bottom:2%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
-.waffel{width:0;height:0;border-left:42px solid transparent;border-right:42px solid transparent;border-top:100px solid #d7a05b}
+.waffel{width:0;height:0;border-left:calc(var(--kg,76px) * .55) solid transparent;border-right:calc(var(--kg,76px) * .55) solid transparent;border-top:calc(var(--kg,76px) * 1.3) solid #d7a05b}
 .kugeln{display:flex;flex-direction:column-reverse;align-items:center}
-.kugel{width:76px;height:76px;border-radius:50%;box-shadow:inset -8px -8px 0 rgba(0,0,0,.1)}
-.kugel.fliegt{position:absolute;transform:translate(-50%,-50%)}.kugel.fest{margin-bottom:-28px}
+.kugel{width:var(--kg,76px);height:var(--kg,76px);border-radius:50%;box-shadow:inset -8px -8px 0 rgba(0,0,0,.1)}
+.kugel.fliegt{position:absolute;transform:translate(-50%,-50%)}.kugel.fest{margin-bottom:calc(var(--kg,76px) * -0.37)}
 .rasen{background:repeating-linear-gradient(90deg,#66bb6a 0 10%,#5cb860 10% 20%)}
 .jubel{font-weight:bold;color:#fff;text-shadow:0 2px 6px #000;font-size:56px}
 .sand{background:#f3d9a4}
@@ -233,17 +238,19 @@ dialog select{font-size:17px;padding:4px;font-family:inherit}
   <label><input type="radio" name="schrift" value="gross"> immer erster Buchstabe groß („Ma“)</label>
   <label><input type="radio" name="schrift" value="klein"> immer klein („ma“)</label>
   <h3>Übung</h3>
-  <label>Pro Seite: <select id="anzahl"><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option></select></label>
+  <label>Aufgaben bis zum Minispiel:</label><div class="chips" id="anzahlChips"></div>
+  <label>Silben pro Wort (Zufall) <span style="color:#777;font-size:14px">– „1“ enthält auch Selbstlaute, Mitlaute, kleine Wörter und der/die/das</span>:</label><div class="chips" id="laengenChips"></div>
   <label><input type="checkbox" id="selbstlauteAn"> einzelne Selbstlaute (a, O …)</label>
-  <label><input type="checkbox" id="woerterAn"> Zweisilber (Ma ma, Ti lo, O ma …)</label>
   <label><input type="checkbox" id="umgekehrt"> umgekehrte Silben (Am, Im …)</label>
-  <label><input type="checkbox" id="dreierAn"> Drei-Silber (Ta ma ra, Sa la mi …)</label>
   <label><input type="checkbox" id="mitlautAn"> einzelne Mitlaute (M, s, R …)</label>
   <label><input type="checkbox" id="kleineAn"> kleine Wörter (am, so, wir, was, ich …)</label>
+  <label><input type="checkbox" id="artikelAn"> Artikel: der, die, das lesen und raten (🍅 die To ma te)</label>
   <label><input type="checkbox" id="spielAn"> Minispiel nach jeder Seite</label>
+  <div id="spielInfo" style="color:#777;font-size:14px"></div>
   <h3>Rechnen – Zahlenhäuschen</h3>
   <label>Start: Häuschen bis</label><div class="chips" id="mathBisChips"></div>
-  <label>Häuschen pro Seite: <select id="mathAnzahl"><option>4</option><option>6</option><option>8</option><option>10</option></select></label>
+  <label>Nur ein Häuschen üben:</label><div class="chips" id="mathNurChips"></div>
+  <label>Häuschen bis zum Minispiel:</label><div class="chips" id="mathAnzahlChips"></div>
   <label>Aktuelle Stufe: <b id="stufeAnz">0</b> <span id="stufeInfo" style="color:#777"></span> <button id="stufeReset" type="button" style="font-size:14px;padding:4px 10px">auf 0</button></label>
   <h3>Erkennung</h3>
   <label>Strenge: <select id="strenge"><option value="locker">locker (erkennt fast alles, auch mal Falsches)</option><option value="mittel">mittel (ähnliche Laute zählen: E/I, O/U, M/T→L)</option><option value="streng">streng (jeder Laut muss genau stimmen)</option></select></label>
@@ -266,12 +273,20 @@ const TEPPICHE={"Silbenteppich 1":["mu","mu","mu","mi","mi","mi","mu","mi","mu",
 // einzelne Mitlaute: Laut („mmm“) oder Buchstabenname („em“) zählt
 const LAUT={m:['m','em','emm','hm'],l:['l','el','ell'],t:['t','te','tee'],s:['s','es'],r:['r','er','err'],w:['w','we','weh']};
 const KLEINE_WOERTER=['am','im','um','so','wo','wir','wer','was','ich','ist','oma','mama','lama','rosa','lisa','susi'];
-const STANDARD={teppich:'zufall',dreier:true,mitlautAllein:true,kleineWoerter:true,kons:['m','l','t'],vok:['a','e','i','o','u'],schrift:'gemischt',anzahl:10,selbstlaute:true,woerter:true,umgekehrt:false,spiel:true,grosszuegig:true,sprache:'de-AT',strenge:'mittel',mathBis:5,mathAnzahl:6};
+const ARTIKEL=['der','die','das'];
+// Artikel-Fragen: Bild + Nomen in Silben, er sagt der/die/das
+const NOMEN=[['die','👵',['O','ma']],['die','👩',['Ma','ma']],['die','🍅',['To','ma','te']],['die','🌹',['Ro','se']],['die','🥤',['Li','mo']],['die','🐭',['Maus']],
+  ['das','🦙',['La','ma']],['das','🚗',['Au','to']],['das','🥅',['Tor']],['das','🥚',['Ei']],['das','🛋️',['So','fa']],['das','🍦',['Eis']],
+  ['der','🐋',['Wal']],['der','🪱',['Wurm']],['der','🌙',['Mond']],['der','🦁',['Lö','we']],['der','🗼',['Turm']],['der','⚽',['Ball']]];
+const STANDARD={laengen:[1,2,3],artikel:true,mathNur:0,teppich:'zufall',dreier:true,mitlautAllein:true,kleineWoerter:true,kons:['m','l','t'],vok:['a','e','i','o','u'],schrift:'gemischt',anzahl:10,selbstlaute:true,woerter:true,umgekehrt:false,spiel:true,grosszuegig:true,sprache:'de-AT',strenge:'mittel',mathBis:5,mathAnzahl:6};
 const KEY='silbenabenteuer_';
 const $=id=>document.getElementById(id);
 function lsGet(k,d){try{const v=JSON.parse(localStorage.getItem(KEY+k));return v==null?d:v;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v));}catch(e){}}
 let cfg=Object.assign({},STANDARD,lsGet('cfg2',{}));
+if(!lsGet('cfg2',{}).laengen){cfg.laengen=[1];if(cfg.woerter)cfg.laengen.push(2);if(cfg.dreier!==false&&cfg.woerter)cfg.laengen.push(3);}   // alte Einstellungen übernehmen
+{const ein=(v,l)=>l.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);cfg.anzahl=ein(cfg.anzahl,[3,5,8,10,12,15,20]);cfg.mathAnzahl=ein(cfg.mathAnzahl,[2,3,4,5,6,8,10]);}
+function speicherOk(){try{localStorage.setItem(KEY+'test','1');return localStorage.getItem(KEY+'test')==='1';}catch(e){return false;}}
 let sterne=parseInt(lsGet('sterne',0))||0;
 let gelernt=lsGet('gelernt',{});
 let modus=lsGet('modus','lesen');
@@ -311,6 +326,7 @@ function aktivEl(){return modus==='rechnen'?hausEl:karte;}
 function anzeigeText(it){
   if(!it)return '';
   if(it.haus){const h=it.haus,l=h.luecken[Math.min(h.li,h.luecken.length-1)],row=h.reihen[l.r];return 'Häuschen '+h.dach+': '+(l.s===0?'_ | '+row[1]:row[0]+' | _');}
+  if(it.quiz)return '? '+it.quiz.nomen.join('')+' ('+it.quiz.art+')';
   return it.d.join(' ');
 }
 function neueRunde(){
@@ -322,26 +338,26 @@ function neueRunde(){
   const V=cfg.selbstlaute?cfg.vok.filter(v=>EINZEL.includes(v)):[];
   runde=[];
   if(S.length){
-    const n=cfg.anzahl;
-    const nV=V.length?Math.max(1,Math.round(n*0.15)):0;
-    const nP=cfg.woerter?Math.round(n*0.3):0;
-    const nS=Math.max(1,n-nV-nP);
-    ziehen(V,nV).forEach(v=>runde.push({k:v,d:[cfg.schrift==='klein'?v:(cfg.schrift==='gross'?v.toUpperCase():(Math.random()<0.5?v.toUpperCase():v))]}));
-    let l=null;ziehen(S,nS).forEach(s=>{runde.push({k:s,d:[form(s)]});l=s;});
-    for(let i=0;i<nP;i++){
-      let a,b;
-      do{a=(V.length&&Math.random()<0.2)?zufall(V):zufall(S);b=zufall(S);}while(runde.length&&runde[runde.length-1].k===a+' '+b);
-      runde.push({k:a+' '+b,d:[cfg.schrift==='klein'?a:gross1(a),b]});
-    }
-    // Extras wie auf den Schul-Teppichen: Drei-Silber, einzelne Mitlaute, kleine Wörter
-    const ex=[];
-    if(cfg.dreier&&cfg.woerter&&Math.random()<0.7){const a=zufall(S),b=zufall(S),c=zufall(S);ex.push({k:a+' '+b+' '+c,d:[cfg.schrift==='klein'?a:gross1(a),b,c]});}
+    const n=cfg.artikel&&cfg.anzahl>=3?cfg.anzahl-1:cfg.anzahl,LG=(cfg.laengen&&cfg.laengen.length?cfg.laengen:[1,2]).slice();
     const ML=cfg.kons.filter(k=>LAUT[k]);
-    if(cfg.mitlautAllein&&ML.length&&Math.random()<0.6){const m=zufall(ML);ex.push({k:m,d:[Math.random()<0.5?m.toUpperCase():m]});}
-    const KW=KLEINE_WOERTER.filter(w=>[...w].every(c=>EINZEL.includes(c)||cfg.kons.includes(c)||c==='c'||c==='h')&&(!w.includes('ch')||w==='ich'));
-    if(cfg.kleineWoerter&&KW.length&&Math.random()<0.6){const w=zufall(KW);ex.push({k:w,d:[w.length>3?gross1(w):form(w)]});}
-    ex.forEach(e=>{const i=Math.floor(Math.random()*runde.length);runde.splice(i,1,e);});   // ersetzt ein Feld → Seitenlänge bleibt
+    const KW=KLEINE_WOERTER.filter(w=>w.length<=3&&[...w].every(c=>cfg.vok.includes(c)||cfg.kons.includes(c)||c==='c'||c==='h')&&(!w.includes('ch')||w==='ich'));
+    const slots=[],off=Math.floor(Math.random()*LG.length);for(let i=0;i<n;i++)slots.push(LG[(i+off)%LG.length]);mischen(slots);   // Silben pro Wort gleichmäßig verteilt
+    let einsTasche=[];
+    const einsArt=()=>{if(!einsTasche.length){einsTasche=['s','s','s','s'];if(V.length)einsTasche.push('v');if(cfg.mitlautAllein&&ML.length)einsTasche.push('m');if(cfg.kleineWoerter&&KW.length)einsTasche.push('w');if(cfg.artikel)einsTasche.push('a');mischen(einsTasche);}return einsTasche.pop();};
+    const neu=len=>{
+      if(len===1){const a=einsArt();
+        if(a==='v'){const v=zufall(V);return {k:v,d:[cfg.schrift==='klein'?v:(cfg.schrift==='gross'?v.toUpperCase():(Math.random()<0.5?v.toUpperCase():v))]};}
+        if(a==='m'){const m=zufall(ML);return {k:m,d:[Math.random()<0.5?m.toUpperCase():m]};}
+        if(a==='w'){const w=zufall(KW);return {k:w,d:[form(w)]};}
+        if(a==='a'){const w=zufall(ARTIKEL);return {k:w,d:[form(w)]};}
+        const x=zufall(S);return {k:x,d:[form(x)]};
+      }
+      const t=[];for(let j=0;j<len;j++)t.push(j===0&&V.length&&Math.random()<0.15?zufall(V):zufall(S));
+      return {k:t.join(' '),d:t.map((x,j)=>j===0&&cfg.schrift!=='klein'?gross1(x):x)};
+    };
+    for(const len of slots){let it,v=0;do{it=neu(len);}while(runde.length&&runde[runde.length-1].k===it.k&&++v<8);runde.push(it);}
   }
+  artikelFrage(true);
   pos=0;fehl=0;versuche=0;zuletztGehoert='';chromeVorher='';naechsteSeite();
   zeichneWeg();zeigeSilbe();
   if(runde.length)status(hoeren?'Lies vor!':'Drück auf das Mikrofon und lies vor!');zeigeGehoert('');
@@ -352,10 +368,12 @@ function teppichRunde(){
   const name=cfg.teppich,L=TEPPICHE[name],tp=lsGet('teppichPos',{});
   teppichStart=(tp[name]||0)%L.length;
   runde=[];
-  for(let i=0;i<Math.min(cfg.anzahl,L.length);i++){
+  const nF=Math.min(cfg.artikel&&cfg.anzahl>=3?cfg.anzahl-1:cfg.anzahl,L.length-teppichStart);   // Seite endet am Blattende
+  for(let i=0;i<nF;i++){
     const c=L[(teppichStart+i)%L.length],d=c.split(' ');
     runde.push({k:c.toLowerCase(),d,tp:(teppichStart+i)%L.length});
   }
+  artikelFrage(true);
   pos=0;fehl=0;versuche=0;zuletztGehoert='';chromeVorher='';naechsteSeite();
   zeichneWeg();zeigeSilbe();teppichInfo();
   status(hoeren?'Lies vor!':'Drück auf das Mikrofon und lies vor!');zeigeGehoert('');
@@ -368,6 +386,15 @@ function teppichInfo(){
   const el=$('teppichInfo');if(!teppichAktiv()){el.textContent='';return;}
   const L=TEPPICHE[cfg.teppich],it=runde[pos],n=it&&it.tp!==undefined?it.tp:(lsGet('teppichPos',{})[cfg.teppich]||0);
   el.textContent='📜 '+cfg.teppich+' · Feld '+(n+1)+' von '+L.length;
+}
+// regelmäßig eine Artikel-Frage: Bild + Wort, er sagt der/die/das (ersetzt im Zufall ein Feld, beim Teppich kommt sie dazu)
+let letztesNomen=-1;
+function artikelFrage(dazu){
+  if(!cfg.artikel||runde.length<2)return;
+  let i;do{i=Math.floor(Math.random()*NOMEN.length);}while(i===letztesNomen);letztesNomen=i;
+  const [art,emo,nomen]=NOMEN[i],it={k:art,d:['?'].concat(nomen),quiz:{art,emo,nomen}};
+  const st=1+Math.floor(Math.random()*(runde.length-1));
+  if(dazu)runde.splice(st,0,it);else runde.splice(st,1,it);
 }
 function naechsteSeite(){seite=(parseInt(lsGet('seite',0))||0)+1;lsSet('seite',seite);}
 function zeichneWeg(){
@@ -382,12 +409,16 @@ function zeichneWeg(){
 }
 function zeigeSilbe(){
   if(runde[pos]&&runde[pos].haus){zeigeHaus(true);zuletztGehoert='';chromeVorher='';voskZielSetzen();return;}
-  hausEl.style.display='none';karte.style.display='';
+  hausEl.style.display='none';karte.style.display='';document.body.classList.remove('imRechnen');
   const txt=karte.querySelector('.txt');txt.innerHTML='';
   if(!runde.length){txt.textContent='?';status('Bitte in den Einstellungen Buchstaben auswählen.');return;}
   const it=runde[pos];
-  it.d.forEach((t,i)=>{const sp=document.createElement('span');sp.className='sil '+(((pos+i)%2)?'r':'b');sp.textContent=t;txt.appendChild(sp);});
-  karte.className=(it.d.length>2?'zwei drei':it.d.length>1?'zwei':'')+(it.d.join('').length>6?' lang':'');void karte.offsetWidth;karte.classList.add('rein');
+  if(it.quiz){const e=document.createElement('div');e.className='emo';e.textContent=it.quiz.emo;txt.appendChild(e);}
+  it.d.forEach((t,i)=>{const sp=document.createElement('span');sp.className='sil '+(it.quiz&&i===0?'frage':(((pos+i)%2)?'r':'b'));sp.textContent=t;txt.appendChild(sp);});
+  if(it.quiz)setTimeout(()=>{if(runde[pos]===it&&!weiterTimer)status('Der, die oder das?');},0);
+  txt.style.removeProperty('font-size');
+  requestAnimationFrame(()=>{let fs=parseFloat(getComputedStyle(txt).fontSize),k=0;while(txt.scrollWidth>txt.clientWidth+1&&fs>28&&k++<40){fs-=4;txt.style.setProperty('font-size',fs+'px','important');}});   // lange Wörter passen auf die Karte
+  karte.className=(it.quiz?'quiz ':'')+(it.d.length>2?'zwei drei':it.d.length>1?'zwei':'')+(it.d.join('').length>6?' lang':'');void karte.offsetWidth;karte.classList.add('rein');
   zuletztGehoert='';chromeVorher='';
   if(teppichAktiv())teppichInfo();
   voskZielSetzen();
@@ -396,10 +427,11 @@ function treffer(gehoert,quelle,roh){
   if(pos>=runde.length||weiterTimer||!runde.length)return;
   const el=aktivEl();el.classList.remove('rein','wackeln');void el.offsetWidth;el.classList.add('richtig');
   if(runde[pos].haus){runde[pos].haus.voll=runde[pos].haus.li+1;zeigeHaus(false);}
+  if(runde[pos].quiz){const f=karte.querySelector('.frage');if(f){f.textContent=runde[pos].quiz.art;f.classList.add('geloest');}}
   let erg=gehoert?('erkannt'+(quelle?' ('+quelle+')':'')):'Eltern 👍';
   if(!gehoert&&zuletztGehoert&&modus!=='rechnen'){
     const n=norm(zuletztGehoert),z=(modus==='rechnen'?'zahl':'')+ziel();
-    if(n&&!(gelernt[z]||[]).includes(n)){(gelernt[z]=gelernt[z]||[]).push(n);lsSet('gelernt',gelernt);erg='Eltern 👍 (gelernt)';}
+    if(n&&!ARTIKEL.includes(ziel())&&!(gelernt[z]||[]).includes(n)){(gelernt[z]=gelernt[z]||[]).push(n);lsSet('gelernt',gelernt);erg='Eltern 👍 (gelernt)';}
   }
   protokoll(anzeigeText(runde[pos]),erg,versuche,roh||gehoert||zuletztGehoert||'');
   sterne++;sterneZeigen();ding();
@@ -439,14 +471,16 @@ function rundeFertig(){
   protokoll(modus==='rechnen'?'Rechnen Stufe '+mathStufe:'','Seite geschafft',0,'');
   $('feierText').textContent='';
   if(modus==='rechnen'){
+    mathStufe=Math.min(mathStufe,maxStufe());
     if(seitenFehler<=2){
       if(mathStufe<maxStufe()){mathStufe++;lsSet('mathStufe',mathStufe);$('feierText').textContent='⬆️ Stufe '+mathStufe+' – jetzt wird es ein bisschen schwerer!';}
       else $('feierText').textContent='🏆 Höchste Stufe – du bist ein Rechen-Profi!';
     }else if(seitenFehler>=6&&mathStufe>0){mathStufe--;lsSet('mathStufe',mathStufe);}   // viele Fehler: leise eine Stufe leichter
   }
   pauseHoeren();konfetti();fanfare();
+  if(teppichAktiv()&&runde.some(r=>r.tp===TEPPICHE[cfg.teppich].length-1))$('feierText').textContent='📜 '+cfg.teppich+' ganz geschafft! Nächstes Mal geht es wieder von vorne los.';
   if(cfg.spiel){sperreBis=Date.now()+1200;$('feier').classList.add('zeigen');}
-  else setTimeout(()=>{neueRunde();weiterHoeren();},1500);
+  else{const m=$('feierText').textContent;status('🏆 Seite geschafft!'+(m?' '+m:''));setTimeout(()=>{neueRunde();weiterHoeren();if(m)status(m);},m?3000:1500);}
 }
 function konfetti(){
   const em=['⭐','🎉','🎈','✨','🌟','🐸'];
@@ -486,8 +520,10 @@ function starteMinispiel(){
   spielPunkte=0;spielZielAkt=SPIEL_ZIEL;spielGitter=false;spielLaeuft=true;spielTaste=null;spielTasteLos=null;feld.style.cursor='';
   if(spielStop){try{spielStop();}catch(x){}spielStop=null;}
   // reihum alle Spiele, nie zweimal dasselbe hintereinander (auch über Neustarts gespeichert)
-  if(!spielTasche.length){spielTasche=mischen(SPIELE.map((_,i)=>i));if(spielTasche[spielTasche.length-1]===letztesSpiel)spielTasche.reverse();}
-  const i=spielTasche.pop();letztesSpiel=i;lsSet('spielTasche',spielTasche);lsSet('letztesSpiel',i);SPIELE[i]();punkteZeigen();
+  // gleichmäßig: immer eines der am wenigsten gespielten Spiele, nie zweimal dasselbe hintereinander
+  const zahl=lsGet('spielZahl',{});const kand=SPIELE.map((_,j)=>j).filter(j=>j!==letztesSpiel);
+  const min=Math.min(...kand.map(j=>zahl[j]||0));const i=zufall(kand.filter(j=>(zahl[j]||0)===min));
+  zahl[i]=(zahl[i]||0)+1;letztesSpiel=i;lsSet('spielZahl',zahl);lsSet('letztesSpiel',i);SPIELE[i]();punkteZeigen();
   ansage(SPIEL_ANSAGE[i]);
 }
 function spielEnde(text){
@@ -704,7 +740,8 @@ function labyrinth(){
     W={Rw,Dw};
     for(let r=0;r<Z;r++)for(let c=0;c<C;c++){const z=document.createElement('div');z.className='lzelle';
       Object.assign(z.style,{left:(c*100/C)+'%',top:(r*100/Z)+'%',width:(100/C)+'%',height:(100/Z)+'%',borderRight:Rw[r][c]&&c<C-1?'8px solid #5d4037':'none',borderBottom:Dw[r][c]&&r<Z-1?'8px solid #5d4037':'none'});feld.appendChild(z);}
-    p={x:0,y:0};setz(obj('🏠',64),(C-.5)/C,(Z-.5)/Z);frosch=obj('🐸',64);zeig();
+    const gr=Math.max(24,Math.min(64,Math.round(Math.min(feld.clientWidth/C,feld.clientHeight/Z)*.75)));
+    p={x:0,y:0};setz(obj('🏠',gr),(C-.5)/C,(Z-.5)/Z);frosch=obj('🐸',gr);zeig();
   }
   function zeig(){setz(frosch,(p.x+.5)/C,(p.y+.5)/Z);}
   spielTaste=k=>{
@@ -843,13 +880,14 @@ function zahlenVerbinden(){
 // 17 Eis stapeln: Kugeln mit der Waffel fangen
 function eisStapeln(){
   titel('Fang die Eiskugeln! 🍦 ← →');feld.className='feld himmel2';spielZielAkt=7;
+  feld.style.setProperty('--kg',Math.max(30,Math.min(76,Math.round(feld.clientHeight/10.5)))+'px');   // 7 Kugeln + Waffel passen auch am kleinen Handy
   const t=halteTasten(),ho=document.createElement('div');ho.className='hoernchen';ho.innerHTML='<div class="kugeln"></div><div class="waffel"></div>';feld.appendChild(ho);
   const farben=['#f48fb1','#fff59d','#a5d6a7','#90caf9','#ffcc80','#ce93d8','#ef9a9a'];let hx=.5,ku=[],naechste=0;
   feld.onpointermove=e=>{const r=feld.getBoundingClientRect();hx=Math.min(.9,Math.max(.1,(e.clientX-r.left)/r.width));};
   rahmen((f,ts)=>{
     if(t.ArrowLeft)hx-=.012*f;if(t.ArrowRight)hx+=.012*f;hx=Math.min(.9,Math.max(.1,hx));ho.style.left=(hx*100)+'%';
     if(!ku.length&&ts>naechste){const e=document.createElement('div');e.className='kugel fliegt';e.style.background=zufall(farben);feld.appendChild(e);ku.push({e,x:.1+Math.random()*.8,y:-.06});naechste=ts+500;}
-    const r=feld.getBoundingClientRect(),hr=ho.getBoundingClientRect(),oben=(hr.top-r.top+30)/r.height;
+    const r=feld.getBoundingClientRect(),hr=ho.getBoundingClientRect(),oben=Math.max(.12,(hr.top-r.top+30)/r.height);
     ku=ku.filter(q=>{q.y+=.004*f;setz(q.e,q.x,q.y);
       if(spielLaeuft&&Math.abs(q.x-hx)<.08&&q.y>oben-.07&&q.y<oben+.05){q.e.remove();const k=document.createElement('div');k.className='kugel fest';k.style.background=q.e.style.background;ho.querySelector('.kugeln').appendChild(k);punkt();return false;}
       if(q.y>1.06){q.e.remove();return false;}return true;});
@@ -874,7 +912,7 @@ function schatzsuche(){
   titel('Finde den Schatz! 💎 Heiß oder kalt?');feld.className='feld sand';spielGitter=true;spielZielAkt=3;
   const C=8,Z=5,p={x:0,y:0},fel=[];let sx,sy;
   for(let r=0;r<Z;r++)for(let c=0;c<C;c++){const e=document.createElement('div');e.className='sfeld';Object.assign(e.style,{left:(c*100/C)+'%',top:(r*100/Z)+'%',width:(100/C)+'%',height:(100/Z)+'%'});feld.appendChild(e);fel.push(e);}
-  const kind=obj('🧒',58),hin=obj('',34,'hinweisText');setz(hin,.5,.07);
+  const kind=obj('🧒',Math.max(24,Math.min(58,Math.round(Math.min(feld.clientWidth/C,feld.clientHeight/Z)*.75)))),hin={set textContent(t){titel('Finde den Schatz! 💎 '+t);}};
   function neu(){fel.forEach(e=>{e.style.background='';e.textContent='';});do{sx=Math.floor(Math.random()*C);sy=Math.floor(Math.random()*Z);}while(Math.abs(sx-p.x)+Math.abs(sy-p.y)<4);zeig();}
   function zeig(){
     setz(kind,(p.x+.5)/C,(p.y+.5)/Z);const d=Math.abs(sx-p.x)+Math.abs(sy-p.y),e=fel[p.y*C+p.x];
@@ -925,7 +963,8 @@ function passt(text,zielKey){
   const z=norm(zielKey);if(!z)return false;
   const woerter=text.split(/\s+/).map(norm).filter(Boolean);
   const nT=zielKey.split(' ').length;
-  if(!woerter.length||woerter.length>Math.max(3,nT+1))return false;      // lange Sätze (Gespräche im Hintergrund) nicht werten
+  const qq=runde[pos]&&runde[pos].quiz;
+  if(!woerter.length||woerter.length>Math.max(3,nT+1,qq?qq.nomen.length+2:0))return false;      // lange Sätze (Gespräche im Hintergrund) nicht werten
   if(nT===1&&LAUT[zielKey])return woerter.some(w=>LAUT[zielKey].map(norm).includes(w));
   const kand=woerter.concat([woerter.join('')]);
   const g=gelernt[zielKey]||[];
@@ -952,6 +991,7 @@ function recStarten(){
       const z=ziel(),zwei=z.includes(' ');
       for(let i=Math.max(e.resultIndex,ignBis);i<e.results.length;i++){
         const r=e.results[i];
+        if(modus==='rechnen'&&!r.isFinal){const t0=r[0].transcript.trim();if(t0)zeigeGehoert('… '+t0);continue;}   // Zählen („eins zwei drei“) erst am Ende bewerten
         for(let j=0;j<r.length;j++){
           const t=r[j].transcript;
           if(passt(t,z)||(zwei&&chromeVorher&&passt(chromeVorher+' '+t,z))){ignBis=i+1;treffer(t.trim(),'Chrome');return;}
@@ -1040,9 +1080,10 @@ function vorlesen(){
 // ================= Offline-Erkennung (Vosk) mit vorgegebenen Silben =================
 const ALIAS={"ma":["ma"],"me":["me","mee"],"mi":["mi"],"mo":["mo"],"mu":["muh"],"mau":["mau"],"mei":["mei"],"mä":["mä","mäh"],"mö":["mö","möh"],"mü":["mü","müh"],"la":["la"],"le":["le","lee"],"li":["li","lie","lieh"],"lo":["lo","loh","loo"],"lu":["lu"],"lau":["lau"],"lei":["lei","leih"],"leu":["leu"],"lä":["lä","läh"],"lö":["lö","löh"],"lü":["lü","lüh"],"sa":["sa","sah","saa"],"se":["se","seh","see"],"si":["si","sie","sieh"],"so":["so"],"su":["su"],"sau":["sau"],"sei":["sei","seih","seie"],"seu":["seu"],"sä":["sä","säh"],"sö":["sö","söh"],"sü":["sü","süh"],"ra":["ra","rah","raa"],"re":["re","reh"],"ri":["ri"],"ro":["ro","roh","roo"],"ru":["ru","ruh"],"rau":["rau","rauh"],"rei":["rei","reih"],"reu":["reu"],"rä":["rä","räh"],"rö":["rö","röh"],"rü":["rü","rüh"],"na":["na","nah"],"ne":["ne","nee"],"ni":["ni","nie"],"no":["no","noh"],"nu":["nu"],"nau":["nau"],"nei":["nei"],"neu":["neu"],"nä":["nä","näh"],"nö":["nö","nöh"],"nü":["nü","nüh"],"ta":["ta"],"te":["te","tee"],"ti":["ti"],"to":["to","too"],"tu":["tu"],"tau":["tau"],"tei":["tei"],"tä":["tä","täh"],"tö":["tö","töh"],"tü":["tü","tüh"],"fa":["fa"],"fe":["fe","feh","fee"],"fi":["fi"],"fo":["fo"],"fu":["fu"],"fei":["fei","feie"],"fä":["fä","fäh"],"fö":["fö","föh"],"fü":["fü","füh"],"wa":["wa"],"we":["we","weh"],"wi":["wie"],"wo":["wo","woo"],"wu":["wu"],"wau":["wau"],"wei":["wei","weih"],"wä":["wä","wäh"],"wö":["wö","wöh"],"wü":["wü","wüh"],"ha":["ha","hah"],"he":["he","heh"],"hi":["hi","hie"],"ho":["ho"],"hu":["hu"],"hau":["hau"],"hei":["hei"],"heu":["heu"],"hä":["hä","häh"],"hö":["hö","höh"],"hü":["hü","hüh"],"da":["da","dah","daa"],"de":["de","dee"],"di":["di","die"],"do":["do"],"du":["du","duh"],"dau":["dau"],"dei":["dei"],"dä":["dä","däh"],"dö":["dö","döh"],"dü":["dü","düh"],"ba":["ba","bah"],"be":["be","bee"],"bi":["bi"],"bo":["bo"],"bu":["buh"],"bau":["bau"],"bei":["bei"],"bä":["bä","bäh"],"bö":["bö","böh"],"bü":["bü","büh"],"pa":["pa","pah"],"pe":["pe"],"pi":["pi","pie"],"po":["po"],"pu":["pu","puh"],"pau":["pau"],"peu":["peu"],"pä":["pä","päh"],"pö":["pö","pöh"],"pü":["pü","püh"],"ka":["ka"],"ke":["ke"],"ki":["ki"],"ko":["ko","koh"],"ku":["ku","kuh"],"kau":["kau"],"kei":["kei"],"kä":["kä","käh"],"kö":["kö","köh"],"kü":["kü","küh"],"ga":["ga"],"ge":["ge","geh","gee"],"gi":["gie"],"go":["go"],"gau":["gau"],"gei":["gei"],"gä":["gä","gäh"],"gö":["gö","göh"],"gü":["gü","güh"],"ze":["ze","zeh","zee"],"zi":["zieh"],"zo":["zo","zoo"],"zu":["zu"],"zei":["zei"],"zä":["zä","zäh"],"zö":["zö","zöh"],"zü":["zü","züh"],"ja":["ja","jaa"],"je":["je","jeh"],"ji":["ji","jie"],"jo":["jo","joh","joo"],"ju":["ju"],"jeu":["jeu"],"jä":["jä","jäh"],"jö":["jö","jöh"],"jü":["jü","jüh"],"scha":["schah"],"sche":["sche"],"schi":["schi"],"schu":["schuh"],"schau":["schau"],"scheu":["scheu"],"schä":["schä","schäh"],"schö":["schö","schöh"],"schü":["schü","schüh"],"am":["am"],"al":["al"],"an":["an"],"ar":["ar"],"as":["as"],"af":["af"],"at":["at"],"em":["em"],"el":["el"],"en":["en"],"er":["er"],"es":["es"],"et":["et"],"im":["im"],"il":["il"],"in":["in"],"ir":["ir"],"is":["is"],"if":["if"],"it":["it"],"om":["om"],"ol":["ol"],"on":["on"],"or":["or"],"os":["os"],"of":["of"],"um":["um"],"ul":["ul"],"un":["un"],"ur":["ur"],"us":["us"],"uf":["uf"],"ut":["ut"]};
 Object.assign(ALIAS,{a:['a','ah'],e:['e','eh','ä','äh'],i:['i','ih','ie'],o:['o','oh'],u:['u','uh']});
-Object.assign(ALIAS,{ot:['ott'],was:['was'],wer:['wer'],wir:['wir'],ich:['ich'],ist:['ist'],oma:['oma'],mama:['mama'],lama:['lama'],rosa:['rosa'],lisa:['lisa'],susi:['susi']});
+Object.assign(ALIAS,{der:['der'],die:['die'],das:['das','dass'],ot:['ott'],was:['was'],wer:['wer'],wir:['wir'],ich:['ich'],ist:['ist'],oma:['oma'],mama:['mama'],lama:['lama'],rosa:['rosa'],lisa:['lisa'],susi:['susi']});
 for(const k in LAUT)if(!ALIAS[k])ALIAS[k]=LAUT[k].slice();
 const ALIAS_RUECK={};for(const s in ALIAS)for(const w of ALIAS[s])if(!ALIAS_RUECK[w])ALIAS_RUECK[w]=s;
+for(const a of ['der','die','das','dass'])ALIAS_RUECK[a]=a==='dass'?'das':a;   // „die“ ist der Artikel, nicht die Silbe „di“
 let voskModell=null,voskRec=null,voskVerlauf=[],voskStart=0,voskLetzt=0,voskLaedt=false,chromeFehlerMerk='';
 function mitlaut(s){return s.replace(/[aeiouäöü]/g,'');}
 function selbstlaut(s){return s.replace(/[^aeiouäöü]/g,'');}
@@ -1080,6 +1121,7 @@ function bekannteEinheiten(){
 // Gegenkandidaten = alle Silben/Selbstlaute, die er schon kennt.
 // „mittel“: E/I und O/U bei gleichem Mitlaut nicht gegeneinander (das Modell verwechselt sie oft).
 function nachbarn(t){
+  if(ARTIKEL.includes(t))return ARTIKEL.filter(a=>a!==t);   // der/die/das immer gegeneinander, auch bei „locker“
   if(cfg.strenge==='locker')return [];
   let nb=bekannteEinheiten().filter(s=>s!==t&&ALIAS[s]);
   // ähnliche Silben bleiben drin (damit das Modell sie hören kann) – gewertet wird über aehnlich()
@@ -1094,6 +1136,7 @@ function voskWoerter(z){
   const ganz=teile.join(''),w=new Set();
   teile.forEach(t=>{ALIAS[t].forEach(x=>w.add(x));nachbarn(t).forEach(s=>ALIAS[s].forEach(x=>w.add(x)));});
   if(teile.length>1)w.add(ganz);
+  const q=runde[pos]&&runde[pos].quiz;if(q&&q.art===z)w.add(q.nomen.join('').toLowerCase());   // „die Tomate“ ganz sagen ist ok
   FANG.filter(f=>f!==ganz&&!teile.some(t=>ALIAS[t].includes(f))).forEach(f=>w.add(f));
   return [...w,'[unk]'];
 }
@@ -1133,7 +1176,9 @@ function voskZielSetzen(){
     }
     const g=gelernt[z]||[];
     if((teile.length>1&&ws.includes(teile.join('')))||ws.some(x=>x!=='[unk]'&&g.includes(norm(x)))){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
-    const erkannt=ws.map(x=>ALIAS_RUECK[x]).filter(e=>e&&(!LAUT[e]||teile.includes(e)));
+    const q=runde[pos].quiz,nomenW=q?q.nomen.join('').toLowerCase():'';
+    if(q&&ws.every(x=>x==='[unk]'||x===nomenW)&&ws.includes(nomenW)){zeigeGehoert('„'+q.nomen.join('')+'“ – und der, die oder das? 🙂');return;}
+    const erkannt=ws.filter(x=>x!==nomenW).map(x=>{const t=teile.find(t=>ALIAS[t]&&ALIAS[t].includes(x));return t||ALIAS_RUECK[x];}).filter(e=>e&&(!LAUT[e]||teile.includes(e)));
     if(!erkannt.length){zeigeGehoert('Nicht ganz verstanden – nochmal 🙂');return;}
     const jetzt=Date.now();if(jetzt-voskLetzt>4000)voskVerlauf=[];voskLetzt=jetzt;
     voskVerlauf=voskVerlauf.concat(erkannt).slice(-6);
@@ -1145,7 +1190,7 @@ function voskZielSetzen(){
       const f=folgeTest(v,teile,A);
       if(f==='ok'){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
       const l=v[v.length-1];
-      const doppelt=f==='teil'&&!A(teile[0],teile[1])&&v.length>=2&&A(v[v.length-2],teile[0])&&A(l,teile[0]);
+      const doppelt=f==='teil'&&!A(teile[0],teile[1])&&v.length>=2&&A(v[v.length-2],teile[0])&&A(l,teile[0])&&!A(l,teile[1]);
       if(f==='teil'&&!doppelt){zeigeGehoert('… '+v.slice(-(teile.length-1)).join(' ')+' …');return;}   // Anfang da, warte auf den Rest
       if(f==='mitte'){zeigeGehoert('… '+v.join(' ')+' …');return;}                                      // Anfang evtl. verpasst
     }
@@ -1178,6 +1223,17 @@ window.addEventListener('blur',()=>{if(spielTasteLos)['ArrowLeft','ArrowRight','
 
 // ================= Einstellungen =================
 let entwurf=null;
+// Auswahl-Knöpfe: einer aktiv (auswahlChips) oder mehrere (mehrChips)
+function auswahlChips(id,werte,feld,text,danach){
+  const box=$(id);box.innerHTML='';
+  werte.forEach(z=>{const c=document.createElement('button');c.type='button';c.className='chip'+(entwurf[feld]===z?' an':'');c.textContent=text?text(z):z;
+    c.onclick=()=>{entwurf[feld]=z;auswahlChips(id,werte,feld,text,danach);if(danach)danach();};box.appendChild(c);});
+}
+function mehrChips(id,werte,feld,text){
+  const box=$(id);box.innerHTML='';if(!Array.isArray(entwurf[feld]))entwurf[feld]=[];
+  werte.forEach(z=>{const c=document.createElement('button');c.type='button';c.className='chip'+(entwurf[feld].includes(z)?' an':'');c.textContent=text?text(z):z;
+    c.onclick=()=>{const l=entwurf[feld],i=l.indexOf(z);if(i>=0)l.splice(i,1);else{l.push(z);l.sort();}mehrChips(id,werte,feld,text);};box.appendChild(c);});
+}
 function chips(id,alle,feldname){
   const box=$(id);box.innerHTML='';
   alle.forEach(b=>{
@@ -1193,11 +1249,15 @@ $('einstBtn').onclick=e=>{
   chips('konsChips',KONSONANTEN,'kons');chips('vokChips',VOKALE,'vok');
   const ts=$('teppich');if(ts.options.length<2)Object.keys(TEPPICHE).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' ('+TEPPICHE[n].length+' Felder)';ts.appendChild(o);});
   ts.value=TEPPICHE[cfg.teppich]?cfg.teppich:'zufall';
-  $('dreierAn').checked=cfg.dreier;$('mitlautAn').checked=cfg.mitlautAllein;$('kleineAn').checked=cfg.kleineWoerter;
+  $('mitlautAn').checked=cfg.mitlautAllein;$('kleineAn').checked=cfg.kleineWoerter;
   document.querySelectorAll('input[name=schrift]').forEach(r=>r.checked=r.value===cfg.schrift);
-  $('anzahl').value=cfg.anzahl;$('spielAn').checked=cfg.spiel;$('selbstlauteAn').checked=cfg.selbstlaute;$('woerterAn').checked=cfg.woerter;
+  $('spielAn').checked=cfg.spiel;$('selbstlauteAn').checked=cfg.selbstlaute;$('artikelAn').checked=cfg.artikel;
+  auswahlChips('anzahlChips',[3,5,8,10,12,15,20],'anzahl');auswahlChips('mathAnzahlChips',[2,3,4,5,6,8,10],'mathAnzahl');
+  auswahlChips('mathNurChips',[0,2,3,4,5,6,7,8,9],'mathNur',z=>z?String(z):'aus',()=>stufeAnzeigen(entwurf.mathBis));
+  mehrChips('laengenChips',[1,2,3],'laengen',z=>z+(z===1?' Silbe':' Silben'));
+  {const zahl=lsGet('spielZahl',{}),n=Object.keys(zahl).length;$('spielInfo').textContent='Minispiele: '+n+' von '+SPIELE.length+' schon gespielt · Speicher '+(speicherOk()?'ok ✓':'⚠️ gesperrt – Fortschritt wird nicht gespeichert');}
   $('umgekehrt').checked=cfg.umgekehrt;$('grosszuegig').checked=cfg.grosszuegig;$('sprache').value=cfg.sprache;$('strenge').value=cfg.strenge;
-  zahlKnoepfe();$('mathAnzahl').value=cfg.mathAnzahl;stufeAnzeigen();
+  zahlKnoepfe();stufeAnzeigen();
   $('gelerntAnz').textContent=Object.values(gelernt).reduce((s,l)=>s+l.length,0);
   pauseHoeren();dlg.showModal();
 };
@@ -1206,13 +1266,15 @@ dlg.addEventListener('close',()=>weiterHoeren());
 $('speichern').onclick=()=>{
   if(!entwurf.kons.length||!entwurf.vok.length){alert('Bitte mindestens einen Mitlaut und einen Selbstlaut auswählen.');return;}
   entwurf.schrift=(document.querySelector('input[name=schrift]:checked')||{}).value||'gemischt';
-  entwurf.anzahl=parseInt($('anzahl').value);entwurf.spiel=$('spielAn').checked;entwurf.selbstlaute=$('selbstlauteAn').checked;entwurf.woerter=$('woerterAn').checked;
-  entwurf.teppich=$('teppich').value;entwurf.dreier=$('dreierAn').checked;entwurf.mitlautAllein=$('mitlautAn').checked;entwurf.kleineWoerter=$('kleineAn').checked;
-  entwurf.umgekehrt=$('umgekehrt').checked;entwurf.grosszuegig=$('grosszuegig').checked;entwurf.sprache=$('sprache').value;entwurf.strenge=$('strenge').value;entwurf.mathAnzahl=parseInt($('mathAnzahl').value);
+  if(!entwurf.laengen.length){alert('Bitte bei „Silben pro Wort“ mindestens eine Zahl wählen.');return;}
+  entwurf.spiel=$('spielAn').checked;entwurf.selbstlaute=$('selbstlauteAn').checked;entwurf.artikel=$('artikelAn').checked;
+  entwurf.woerter=entwurf.laengen.includes(2);entwurf.dreier=entwurf.laengen.includes(3);
+  entwurf.teppich=$('teppich').value;entwurf.mitlautAllein=$('mitlautAn').checked;entwurf.kleineWoerter=$('kleineAn').checked;
+  entwurf.umgekehrt=$('umgekehrt').checked;entwurf.grosszuegig=$('grosszuegig').checked;entwurf.sprache=$('sprache').value;entwurf.strenge=$('strenge').value;
   if(rec&&rec.lang!==entwurf.sprache){rec.lang=entwurf.sprache;try{rec.stop();}catch(x){}}
-  cfg=entwurf;lsSet('cfg2',cfg);neueRunde();dlg.close();
+  cfg=entwurf;lsSet('cfg2',cfg);mathStufe=Math.min(mathStufe,maxStufe());lsSet('mathStufe',mathStufe);neueRunde();dlg.close();
 };
-$('teppichReset').onclick=()=>{const n=$('teppich').value;if(!TEPPICHE[n])return;if(confirm(n+' wieder bei Feld 1 beginnen?')){const tp=lsGet('teppichPos',{});tp[n]=0;lsSet('teppichPos',tp);}};
+$('teppichReset').onclick=()=>{const n=$('teppich').value;if(!TEPPICHE[n])return;if(confirm(n+' wieder bei Feld 1 beginnen?')){const tp=lsGet('teppichPos',{});tp[n]=0;lsSet('teppichPos',tp);if(cfg.teppich===n&&modus==='lesen')neueRunde();}};
 $('gelerntReset').onclick=()=>{if(confirm('Alle gelernten Aussprachen vergessen?')){gelernt={};lsSet('gelernt',gelernt);$('gelerntAnz').textContent=0;}};
 $('sterneReset').onclick=()=>{if(confirm('Sterne wirklich auf 0 setzen?')){sterne=0;sterneZeigen();}};
 
@@ -1283,20 +1345,19 @@ function passtZahl(text,zielKey){
 function maxStufe(bis){bis=bis||cfg.mathBis;return Math.max(2*(9-bis),8);}
 function stufenWerte(s,bis){bis=bis||cfg.mathBis;s=Math.min(s,maxStufe(bis));return {max:Math.min(9,bis+Math.floor(s/2)),p2:s<3?0:Math.min(0.5,0.15+0.07*(s-3))};}
 function matheParam(){return stufenWerte(mathStufe);}
-function stufeAnzeigen(bis){const P=stufenWerte(mathStufe,bis);$('stufeAnz').textContent=mathStufe;$('stufeInfo').textContent='(Häuschen bis '+P.max+(P.p2?', manchmal 2 Lücken':', 1 Lücke')+(mathStufe>=maxStufe(bis)?', höchste Stufe':'')+')';}
+function stufeAnzeigen(bis){const P=stufenWerte(mathStufe,bis),nur=entwurf?entwurf.mathNur:cfg.mathNur;$('stufeAnz').textContent=mathStufe;$('stufeInfo').textContent='('+(nur?'nur Häuschen '+nur:'Häuschen bis '+P.max)+(P.p2?', manchmal 2 Lücken':', 1 Lücke')+(mathStufe>=maxStufe(bis)?', höchste Stufe':'')+')';}
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
 function neueMatheRunde(){
   const P=matheParam();runde=[];let vorher=-1;
   for(let i=0;i<cfg.mathAnzahl;i++){
-    let d;do{d=Math.random()<0.7?rnd(Math.max(1,P.max-3),P.max):rnd(1,P.max);}while(d===vorher&&P.max>1);vorher=d;
+    let d;if(cfg.mathNur)d=cfg.mathNur;else{do{d=Math.random()<0.7?rnd(Math.max(1,P.max-3),P.max):rnd(1,P.max);}while(d===vorher&&P.max>1);}vorher=d;
     const reihen=[];for(let a=0;a<=d;a++)reihen.push([a,d-a]);
     const zellen=[];reihen.forEach((_,r)=>{zellen.push({r,s:0});zellen.push({r,s:1});});
-    const luecken=[zufall(zellen)];
-    if(Math.random()<P.p2){
-      const rest=zellen.filter(c=>c.r!==luecken[0].r);   // zwei Lücken nie in derselben Reihe
-      if(rest.length)luecken.push(zufall(rest));
-    }
-    luecken.sort((x,y)=>x.r-y.r||x.s-y.s);
+    const waehle=()=>{const l=[zufall(zellen)];if(Math.random()<P.p2){const rest=zellen.filter(c=>c.r!==l[0].r);if(rest.length)l.push(zufall(rest));}   // zwei Lücken nie in derselben Reihe
+      return l.sort((x,y)=>x.r-y.r||x.s-y.s);};
+    let luecken=waehle();
+    const vor=runde.length&&runde[runde.length-1].haus.dach===d?runde[runde.length-1].haus.luecken:null;   // gleiches Häuschen davor: keine gleiche Lücke
+    for(let v=0;v<12&&vor&&luecken.some(a=>vor.some(b=>a.r===b.r&&a.s===b.s));v++)luecken=waehle();
     runde.push({k:'haus'+d,haus:{dach:d,reihen,luecken,li:0,voll:0}});
   }
   pos=0;fehl=0;versuche=0;zuletztGehoert='';chromeVorher='';naechsteSeite();
@@ -1304,7 +1365,7 @@ function neueMatheRunde(){
   status(hoeren?'Welche Zahl fehlt? Sag sie laut!':'Drück auf das Mikrofon und sag die Zahl!');zeigeGehoert('');
 }
 function zeigeHaus(neu){
-  karte.style.display='none';hausEl.style.display='';
+  karte.style.display='none';hausEl.style.display='';document.body.classList.add('imRechnen');
   const h=runde[pos].haus;$('dachZahl').textContent=h.dach;
   const st=$('stock');st.innerHTML='';
   const rows=h.reihen.length;let rh=Math.max(26,Math.min(84,Math.floor((window.innerHeight-(window.innerWidth<600?300:330))/rows)));
@@ -1319,13 +1380,16 @@ function zeigeHaus(neu){
   }));
   // Häuschen-Breite passt zur Zeilenhöhe → Kästchen bleiben gut proportioniert (nicht breit und flach)
   const breite=()=>{hausEl.style.width='min('+Math.round(2*rh*1.7+68)+'px,92vw)';const d=Math.round(Math.max(52,Math.min(118,rh*1.6)));hausEl.querySelector('.dach').style.height=d+'px';const z=$('dachZahl');z.style.width=z.style.height=Math.round(d*0.7)+'px';z.style.fontSize=Math.round(d*0.5)+'px';};breite();
-  for(let k=0;k<30&&document.documentElement.scrollHeight>window.innerHeight+2&&rh>20;k++){rh-=2;st.querySelectorAll('.zelle').forEach(c=>{c.style.height=rh+'px';c.style.fontSize=Math.round(rh*0.78)+'px';});breite();}
+  for(let k=0;k<30&&document.documentElement.scrollHeight>window.innerHeight&&rh>20;k++){rh-=2;st.querySelectorAll('.zelle').forEach(c=>{c.style.height=rh+'px';c.style.fontSize=Math.round(rh*0.78)+'px';});breite();}
   if(neu){hausEl.className='';void hausEl.offsetWidth;hausEl.classList.add('rein');}
 }
+let groesseT=null;
+window.addEventListener('resize',()=>{clearTimeout(groesseT);groesseT=setTimeout(()=>{if(hausEl.style.display!=='none'&&runde[pos]&&runde[pos].haus)zeigeHaus(false);},200);});
 function vorleseText(){
   const it=runde[pos];
   if(it&&it.haus){const h=it.haus,l=h.luecken[h.li],row=h.reihen[l.r];
     return l.s===0?('Wie viel und '+row[1]+' ist '+h.dach+'?'):(row[0]+' und wie viel ist '+h.dach+'?');}
+  if(it&&it.quiz)return 'Der, die oder das? '+it.quiz.nomen.join('');
   return ziel();
 }
 function zahlKnoepfe(){
