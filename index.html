@@ -113,6 +113,8 @@ body.touch .feld{height:52vh}
 body.touch #ordnerBtn{display:none}
 body.touch .hinweis{display:none}
 body.touch #handyHinweis{display:block}
+#teppichInfo{text-align:center;color:#8a7f72;font-size:14px;min-height:18px;margin:-2px 0 2px}
+#karte.drei .txt{font-size:clamp(48px,11vw,150px)}
 #handyHinweis{display:none;text-align:center;color:#999;font-size:13px;margin-top:12px}
 body.touch #status{font-size:21px;margin-top:4px;min-height:0}
 body.touch #steuerung{margin-top:6px}
@@ -171,6 +173,7 @@ dialog select{font-size:17px;padding:4px;font-family:inherit}
 </header>
 <main>
   <div id="weg"></div>
+  <div id="teppichInfo"></div>
   <div id="karte"><div class="txt"></div></div>
   <div id="haus" style="display:none"><div class="dach"><span id="dachZahl"></span></div><div id="stock"></div></div>
   <div id="status">Drück auf das Mikrofon und lies vor!</div>
@@ -218,6 +221,9 @@ dialog select{font-size:17px;padding:4px;font-family:inherit}
 
 <dialog id="dlg">
   <h2 style="margin-top:0">⚙️ Einstellungen</h2>
+  <h3>Leseteppich</h3>
+  <label><select id="teppich"><option value="zufall">Zufall – aus den Buchstaben unten</option></select></label>
+  <div style="color:#777;font-size:14px;margin:2px 0 6px">Schul-Teppich: genau wie auf dem Blatt, Feld für Feld. Es geht dort weiter, wo er aufgehört hat. <button id="teppichReset" type="button" style="font-size:14px;padding:4px 10px">von vorne</button></div>
   <h3>Mitlaute (die er schon kennt)</h3>
   <div class="chips" id="konsChips"></div>
   <h3>Selbstlaute</h3>
@@ -231,6 +237,9 @@ dialog select{font-size:17px;padding:4px;font-family:inherit}
   <label><input type="checkbox" id="selbstlauteAn"> einzelne Selbstlaute (a, O …)</label>
   <label><input type="checkbox" id="woerterAn"> Zweisilber (Ma ma, Ti lo, O ma …)</label>
   <label><input type="checkbox" id="umgekehrt"> umgekehrte Silben (Am, Im …)</label>
+  <label><input type="checkbox" id="dreierAn"> Drei-Silber (Ta ma ra, Sa la mi …)</label>
+  <label><input type="checkbox" id="mitlautAn"> einzelne Mitlaute (M, s, R …)</label>
+  <label><input type="checkbox" id="kleineAn"> kleine Wörter (am, so, wir, was, ich …)</label>
   <label><input type="checkbox" id="spielAn"> Minispiel nach jeder Seite</label>
   <h3>Rechnen – Zahlenhäuschen</h3>
   <label>Start: Häuschen bis</label><div class="chips" id="mathBisChips"></div>
@@ -253,7 +262,11 @@ dialog select{font-size:17px;padding:4px;font-family:inherit}
 const KONSONANTEN=['m','l','t','s','r','n','f','w','h','d','b','p','k','g','z','j','sch'];
 const VOKALE=['a','e','i','o','u','au','ei','eu','ä','ö','ü'];
 const EINZEL=['a','e','i','o','u'];
-const STANDARD={kons:['m','l','t'],vok:['a','e','i','o','u'],schrift:'gemischt',anzahl:10,selbstlaute:true,woerter:true,umgekehrt:false,spiel:true,grosszuegig:true,sprache:'de-AT',strenge:'mittel',mathBis:5,mathAnzahl:6};
+const TEPPICHE={"Silbenteppich 1":["mu","mu","mu","mi","mi","mi","mu","mi","mu","mi","mu","mu","mi","mi","mu","mi","mi","mi","mu","mi","mu","mi","mi","mu","mu","mi","mi","mi","mu","mu","M","m","i","i","u","U","u","m","m","i","m","i","U","u","M"],"Silbenteppich 2":["Mi","Mu","Mo","Mi","O","mi","mu","mo","mi","U","Mo","Mi","Mu","Mo","i","mo","mi","mu","mo","I","mu","mi","mo","Mo","M","Mo","mu","mi","Mu","m","mi","mu","mo","Mi","i","Mo","Mi","mo","mu","o","o","M","m","u","u"],"Silbenteppich 3":["a","u","m","i","o","U","M","I","O","a","ma","mi","mo","mu","ma","Ma","Mi","Mo","Mu","Ma","mo","mi","mu","mu","ma","mi","mo","mu","ma","ma","Mi","Mo","Mu","Ma","Mi","Mu","Mi","Ma","Mi","Mu","A","a","A","A","a"],"Silbenteppich 4":["a","e","i","o","u","A","E","I","O","U","ma","me","mi","mo","mu","Ma","Me","Mi","Mo","Mu","Mo","Me","Mu","Mi","Ma","ma","mi","mo","mu","me","mi","me","me","mo","mo","Mo","Mo","Mu","Mu","Mi","ma","me","mi","mo","mu"],"Silbenteppich 5":["La","Le","Li","Lo","Lu","la","le","li","lo","lu","La","Le","Li","Lo","Lu","la","le","li","lo","lu","Lo","Li","Le","La","Lo","lo","li","le","la","lo","L","L","l","l","L","Ma","La","Me","Le","Lo","Mi","Li","Mo","Lo","Lu"],"Silbenteppich 6":["La","Le","Li","Lo","Lu","la","le","li","lo","lu","Me","mi","mo","mu","me","Ma ma","Mi mi","Me mo","Li lo","Li mo","Le lo","Li ma","Lo la","La mi","La ma","Mi li","Me lo","Le li","Me li","Mu li","Li li","Li le","Li lo","Li lu","Li la","Ma le","Ma mi","Ma lo","Ma lu","Ma la","O ma","O mi","Lo li","Li ma","Lu lu"],"Silbenteppich 7":["T","t","T","t","t","Ta","Te","Ti","To","Tu","ta","te","ti","to","tu","Ti","Te","Tu","To","Ta","te","ti","ta","te","tu","Ta","Te","Ti","To","Tu","ta","te","ti","to","tu","Ti lo","Ti mo","Ti ma","Ti le","Tu lo","Ta ti","Ti ti","Te tu","Tu to","Ti to"],"Silbenteppich 8":["Ra","Re","Ri","Ro","Ru","ar","er","ir","or","ur","ri","ro","ra","re","ru","Ta","Te","Ti","To","Tu","at","et","it","ot","ut","Ti mo","Ti tu","Tu ti","Ta mo","Ti mi","Ro mi","Ru to","Ra te","Re to","Ri ta","Lo re","Ta ma ra","Ta mi ra","To ro","To re","Mi ri am","Mu ro","ma le","ra te","Re tu"],"Silbenteppich 9":["S","S","R","r","R","W","W","w","w","w","wa","we","wi","wo","wu","Wo","Wa","wi","we","wu","wa","we","wi","wo","wu","Wu","Wi","We","Wa","Wu","was","wer","wi","wo","wa","We li","Wu to","Wa ri","Wo te","Wi ro","Wo li","Wu le","Wa le","Wi lu","Wa si"],"Erste Wörter":["Ma ma","Ma mi","Mi le","Mi mi","Mi mo","Mi a","Mi o","Mu mi","Mu mu","Me mo","Mo mo","Me mi","Mo me","Mi me","Mi mu","am","im","am","im","im","Li mo","La ma","La mi","La mu","La mo","La mi","La mu","La mi","La mo","La ma","am","am","im","im","am","Lu mo","Li lo","Lo lo","Lu li","La lo","La li","La lu","La le","Le la","Lu le","Ma li","Mu li","Me li","Me mo","Ma ma"],"Karibu L":["Ma ma","Mo mo","La ma","Lo mo","Lo la","Li mo","Le la","O ma","O mi","E mu","A li","O mi","E mu","O ma","Lo mu lo","Mi li mo","Ma lu mi","Le mi lo","Mu mo la","Le lo me","Mo le mu"],"Karibu R":["Ro si","Ro mi","La ra","Sa ra","Ro se","Lo se","ro sa","li la","ma le","Wa le","am","im","um","wo","so","wir","wer","was","ich","ist","Ro","Ro sa","Ro sa li","Ra","Ra mo","Ra mo lo","Ma ri a","E li sa","Sa mi ra","Sa la mi"],"Karibu S":["Su si","Li sa","Le o","O ma","E mu","Lo se","Sa so","Su so","Si sa","Ma li","Mu so","Si su","Sa lo me","So su mi","Sa so la","Sa so mi","Su so la","Si sa so"],"Karibu W":["U we","Su si","O ma","Wa le","wo","La ma","Lo se","Wu","Wu si","Wu si li","Wa","Wa si","Wa si mo","We we mu","Wa su mi","Sa wi mo","Ma li me","Se wu li","La wu li","Wi me la","Wu wo li"]};
+// einzelne Mitlaute: Laut („mmm“) oder Buchstabenname („em“) zählt
+const LAUT={m:['m','em','emm','hm'],l:['l','el','ell'],t:['t','te','tee'],s:['s','es'],r:['r','er','err'],w:['w','we','weh']};
+const KLEINE_WOERTER=['am','im','um','so','wo','wir','wer','was','ich','ist','oma','mama','lama','rosa','lisa','susi'];
+const STANDARD={teppich:'zufall',dreier:true,mitlautAllein:true,kleineWoerter:true,kons:['m','l','t'],vok:['a','e','i','o','u'],schrift:'gemischt',anzahl:10,selbstlaute:true,woerter:true,umgekehrt:false,spiel:true,grosszuegig:true,sprache:'de-AT',strenge:'mittel',mathBis:5,mathAnzahl:6};
 const KEY='silbenabenteuer_';
 const $=id=>document.getElementById(id);
 function lsGet(k,d){try{const v=JSON.parse(localStorage.getItem(KEY+k));return v==null?d:v;}catch(e){return d;}}
@@ -303,6 +316,8 @@ function anzeigeText(it){
 function neueRunde(){
   clearTimeout(weiterTimer);weiterTimer=null;seitenFehler=0;
   if(modus==='rechnen'){neueMatheRunde();return;}
+  if(teppichAktiv()){teppichRunde();return;}
+  $('teppichInfo').textContent='';
   const S=silbenPool();
   const V=cfg.selbstlaute?cfg.vok.filter(v=>EINZEL.includes(v)):[];
   runde=[];
@@ -318,10 +333,41 @@ function neueRunde(){
       do{a=(V.length&&Math.random()<0.2)?zufall(V):zufall(S);b=zufall(S);}while(runde.length&&runde[runde.length-1].k===a+' '+b);
       runde.push({k:a+' '+b,d:[cfg.schrift==='klein'?a:gross1(a),b]});
     }
+    // Extras wie auf den Schul-Teppichen: Drei-Silber, einzelne Mitlaute, kleine Wörter
+    const ex=[];
+    if(cfg.dreier&&cfg.woerter&&Math.random()<0.7){const a=zufall(S),b=zufall(S),c=zufall(S);ex.push({k:a+' '+b+' '+c,d:[cfg.schrift==='klein'?a:gross1(a),b,c]});}
+    const ML=cfg.kons.filter(k=>LAUT[k]);
+    if(cfg.mitlautAllein&&ML.length&&Math.random()<0.6){const m=zufall(ML);ex.push({k:m,d:[Math.random()<0.5?m.toUpperCase():m]});}
+    const KW=KLEINE_WOERTER.filter(w=>[...w].every(c=>EINZEL.includes(c)||cfg.kons.includes(c)||c==='c'||c==='h')&&(!w.includes('ch')||w==='ich'));
+    if(cfg.kleineWoerter&&KW.length&&Math.random()<0.6){const w=zufall(KW);ex.push({k:w,d:[w.length>3?gross1(w):form(w)]});}
+    ex.forEach(e=>{const i=Math.floor(Math.random()*runde.length);runde.splice(i,1,e);});   // ersetzt ein Feld → Seitenlänge bleibt
   }
   pos=0;fehl=0;versuche=0;zuletztGehoert='';chromeVorher='';naechsteSeite();
   zeichneWeg();zeigeSilbe();
   if(runde.length)status(hoeren?'Lies vor!':'Drück auf das Mikrofon und lies vor!');zeigeGehoert('');
+}
+// Schul-Leseteppich: genau die Felder in der Reihenfolge des Blattes, Fortsetzung wird gemerkt
+let teppichStart=0;
+function teppichRunde(){
+  const name=cfg.teppich,L=TEPPICHE[name],tp=lsGet('teppichPos',{});
+  teppichStart=(tp[name]||0)%L.length;
+  runde=[];
+  for(let i=0;i<Math.min(cfg.anzahl,L.length);i++){
+    const c=L[(teppichStart+i)%L.length],d=c.split(' ');
+    runde.push({k:c.toLowerCase(),d,tp:(teppichStart+i)%L.length});
+  }
+  pos=0;fehl=0;versuche=0;zuletztGehoert='';chromeVorher='';naechsteSeite();
+  zeichneWeg();zeigeSilbe();teppichInfo();
+  status(hoeren?'Lies vor!':'Drück auf das Mikrofon und lies vor!');zeigeGehoert('');
+}
+function teppichMerken(){
+  if(!teppichAktiv()||!runde[pos]||runde[pos].tp===undefined)return;
+  const L=TEPPICHE[cfg.teppich],tp=lsGet('teppichPos',{});tp[cfg.teppich]=(runde[pos].tp+1)%L.length;lsSet('teppichPos',tp);teppichInfo();
+}
+function teppichInfo(){
+  const el=$('teppichInfo');if(!teppichAktiv()){el.textContent='';return;}
+  const L=TEPPICHE[cfg.teppich],it=runde[pos],n=it&&it.tp!==undefined?it.tp:(lsGet('teppichPos',{})[cfg.teppich]||0);
+  el.textContent='📜 '+cfg.teppich+' · Feld '+(n+1)+' von '+L.length;
 }
 function naechsteSeite(){seite=(parseInt(lsGet('seite',0))||0)+1;lsSet('seite',seite);}
 function zeichneWeg(){
@@ -341,8 +387,9 @@ function zeigeSilbe(){
   if(!runde.length){txt.textContent='?';status('Bitte in den Einstellungen Buchstaben auswählen.');return;}
   const it=runde[pos];
   it.d.forEach((t,i)=>{const sp=document.createElement('span');sp.className='sil '+(((pos+i)%2)?'r':'b');sp.textContent=t;txt.appendChild(sp);});
-  karte.className=(it.d.length>1?'zwei':'')+(it.d.join('').length>6?' lang':'');void karte.offsetWidth;karte.classList.add('rein');
+  karte.className=(it.d.length>2?'zwei drei':it.d.length>1?'zwei':'')+(it.d.join('').length>6?' lang':'');void karte.offsetWidth;karte.classList.add('rein');
   zuletztGehoert='';chromeVorher='';
+  if(teppichAktiv())teppichInfo();
   voskZielSetzen();
 }
 function treffer(gehoert,quelle,roh){
@@ -364,6 +411,7 @@ function weiter(){
   weiterTimer=null;fehl=0;versuche=0;
   const it=runde[pos];
   if(it&&it.haus&&it.haus.li+1<it.haus.luecken.length){it.haus.li++;zeigeSilbe();status('Super! Und noch eine Zahl fehlt!');return;}
+  teppichMerken();
   pos++;zeichneWeg();
   if(pos>=runde.length)rundeFertig();
   else{zeigeSilbe();status(modus==='rechnen'?'Nächstes Häuschen!':'Und jetzt das nächste!');}
@@ -876,14 +924,15 @@ function passt(text,zielKey){
   if(modus==='rechnen')return passtZahl(text,zielKey);
   const z=norm(zielKey);if(!z)return false;
   const woerter=text.split(/\s+/).map(norm).filter(Boolean);
-  if(!woerter.length||woerter.length>3)return false;      // lange Sätze (Gespräche im Hintergrund) nicht werten
+  const nT=zielKey.split(' ').length;
+  if(!woerter.length||woerter.length>Math.max(3,nT+1))return false;      // lange Sätze (Gespräche im Hintergrund) nicht werten
+  if(nT===1&&LAUT[zielKey])return woerter.some(w=>LAUT[zielKey].map(norm).includes(w));
   const kand=woerter.concat([woerter.join('')]);
   const g=gelernt[zielKey]||[];
   const teile=zielKey.split(' ');
   if(teile.length===1)return kand.some(c=>c===z||g.includes(c)||aehnlich(c,zielKey));
   if(kand.some(c=>c===z||g.includes(c)))return true;
-  for(let i=0;i+1<woerter.length;i++)if(aehnlich(woerter[i],teile[0])&&aehnlich(woerter[i+1],teile[1]))return true;
-  return false;
+  return folgeTest(woerter,teile,aehnlich)==='ok';
 }
 
 // ================= Spracherkennung Chrome =================
@@ -911,7 +960,8 @@ function recStarten(){
         if(t)zuletztGehoert=t;
         if(r.isFinal&&t){
           ignBis=i+1;
-          if(zwei&&norm(t).startsWith(norm(z.split(' ')[0]))&&!chromeVorher){chromeVorher=t;zeigeGehoert('… '+t+' …');}
+          const zusammen=((chromeVorher?chromeVorher+' ':'')+t).trim();
+          if(zwei&&(norm(t).startsWith(norm(z.split(' ')[0]))||chromeVorher)&&folgeTest(zusammen.split(/\s+/).map(norm).filter(Boolean),z.split(' '),aehnlich)==='teil'){chromeVorher=zusammen.split(/\s+/).slice(-3).join(' ');zeigeGehoert('… '+chromeVorher+' …');}
           else{chromeVorher='';if(!voskModell)falsch(t);else zeigeGehoert('Gehört: „'+t+'“');}
         }else if(t)zeigeGehoert('… '+t);
       }
@@ -990,6 +1040,8 @@ function vorlesen(){
 // ================= Offline-Erkennung (Vosk) mit vorgegebenen Silben =================
 const ALIAS={"ma":["ma"],"me":["me","mee"],"mi":["mi"],"mo":["mo"],"mu":["muh"],"mau":["mau"],"mei":["mei"],"mä":["mä","mäh"],"mö":["mö","möh"],"mü":["mü","müh"],"la":["la"],"le":["le","lee"],"li":["li","lie","lieh"],"lo":["lo","loh","loo"],"lu":["lu"],"lau":["lau"],"lei":["lei","leih"],"leu":["leu"],"lä":["lä","läh"],"lö":["lö","löh"],"lü":["lü","lüh"],"sa":["sa","sah","saa"],"se":["se","seh","see"],"si":["si","sie","sieh"],"so":["so"],"su":["su"],"sau":["sau"],"sei":["sei","seih","seie"],"seu":["seu"],"sä":["sä","säh"],"sö":["sö","söh"],"sü":["sü","süh"],"ra":["ra","rah","raa"],"re":["re","reh"],"ri":["ri"],"ro":["ro","roh","roo"],"ru":["ru","ruh"],"rau":["rau","rauh"],"rei":["rei","reih"],"reu":["reu"],"rä":["rä","räh"],"rö":["rö","röh"],"rü":["rü","rüh"],"na":["na","nah"],"ne":["ne","nee"],"ni":["ni","nie"],"no":["no","noh"],"nu":["nu"],"nau":["nau"],"nei":["nei"],"neu":["neu"],"nä":["nä","näh"],"nö":["nö","nöh"],"nü":["nü","nüh"],"ta":["ta"],"te":["te","tee"],"ti":["ti"],"to":["to","too"],"tu":["tu"],"tau":["tau"],"tei":["tei"],"tä":["tä","täh"],"tö":["tö","töh"],"tü":["tü","tüh"],"fa":["fa"],"fe":["fe","feh","fee"],"fi":["fi"],"fo":["fo"],"fu":["fu"],"fei":["fei","feie"],"fä":["fä","fäh"],"fö":["fö","föh"],"fü":["fü","füh"],"wa":["wa"],"we":["we","weh"],"wi":["wie"],"wo":["wo","woo"],"wu":["wu"],"wau":["wau"],"wei":["wei","weih"],"wä":["wä","wäh"],"wö":["wö","wöh"],"wü":["wü","wüh"],"ha":["ha","hah"],"he":["he","heh"],"hi":["hi","hie"],"ho":["ho"],"hu":["hu"],"hau":["hau"],"hei":["hei"],"heu":["heu"],"hä":["hä","häh"],"hö":["hö","höh"],"hü":["hü","hüh"],"da":["da","dah","daa"],"de":["de","dee"],"di":["di","die"],"do":["do"],"du":["du","duh"],"dau":["dau"],"dei":["dei"],"dä":["dä","däh"],"dö":["dö","döh"],"dü":["dü","düh"],"ba":["ba","bah"],"be":["be","bee"],"bi":["bi"],"bo":["bo"],"bu":["buh"],"bau":["bau"],"bei":["bei"],"bä":["bä","bäh"],"bö":["bö","böh"],"bü":["bü","büh"],"pa":["pa","pah"],"pe":["pe"],"pi":["pi","pie"],"po":["po"],"pu":["pu","puh"],"pau":["pau"],"peu":["peu"],"pä":["pä","päh"],"pö":["pö","pöh"],"pü":["pü","püh"],"ka":["ka"],"ke":["ke"],"ki":["ki"],"ko":["ko","koh"],"ku":["ku","kuh"],"kau":["kau"],"kei":["kei"],"kä":["kä","käh"],"kö":["kö","köh"],"kü":["kü","küh"],"ga":["ga"],"ge":["ge","geh","gee"],"gi":["gie"],"go":["go"],"gau":["gau"],"gei":["gei"],"gä":["gä","gäh"],"gö":["gö","göh"],"gü":["gü","güh"],"ze":["ze","zeh","zee"],"zi":["zieh"],"zo":["zo","zoo"],"zu":["zu"],"zei":["zei"],"zä":["zä","zäh"],"zö":["zö","zöh"],"zü":["zü","züh"],"ja":["ja","jaa"],"je":["je","jeh"],"ji":["ji","jie"],"jo":["jo","joh","joo"],"ju":["ju"],"jeu":["jeu"],"jä":["jä","jäh"],"jö":["jö","jöh"],"jü":["jü","jüh"],"scha":["schah"],"sche":["sche"],"schi":["schi"],"schu":["schuh"],"schau":["schau"],"scheu":["scheu"],"schä":["schä","schäh"],"schö":["schö","schöh"],"schü":["schü","schüh"],"am":["am"],"al":["al"],"an":["an"],"ar":["ar"],"as":["as"],"af":["af"],"at":["at"],"em":["em"],"el":["el"],"en":["en"],"er":["er"],"es":["es"],"et":["et"],"im":["im"],"il":["il"],"in":["in"],"ir":["ir"],"is":["is"],"if":["if"],"it":["it"],"om":["om"],"ol":["ol"],"on":["on"],"or":["or"],"os":["os"],"of":["of"],"um":["um"],"ul":["ul"],"un":["un"],"ur":["ur"],"us":["us"],"uf":["uf"],"ut":["ut"]};
 Object.assign(ALIAS,{a:['a','ah'],e:['e','eh','ä','äh'],i:['i','ih','ie'],o:['o','oh'],u:['u','uh']});
+Object.assign(ALIAS,{ot:['ott'],was:['was'],wer:['wer'],wir:['wir'],ich:['ich'],ist:['ist'],oma:['oma'],mama:['mama'],lama:['lama'],rosa:['rosa'],lisa:['lisa'],susi:['susi']});
+for(const k in LAUT)if(!ALIAS[k])ALIAS[k]=LAUT[k].slice();
 const ALIAS_RUECK={};for(const s in ALIAS)for(const w of ALIAS[s])if(!ALIAS_RUECK[w])ALIAS_RUECK[w]=s;
 let voskModell=null,voskRec=null,voskVerlauf=[],voskStart=0,voskLetzt=0,voskLaedt=false,chromeFehlerMerk='';
 function mitlaut(s){return s.replace(/[aeiouäöü]/g,'');}
@@ -1002,6 +1054,9 @@ const PAAR={e:'i',i:'e',o:'u',u:'o'};
 function aehnlich(s,t){
   if(s===t)return true;
   if(cfg.strenge==='streng'||!s||!t)return false;
+  if(LAUT[t]||LAUT[s])return false;
+  if(!/^[^aeiouäöü]*[aeiouäöü]+$/.test(t))return false;   // wir/wer, am/im, ist … müssen genau stimmen
+  if(s.search(/[aeiouäöü]/)!==t.search(/[aeiouäöü]/))return false;   // „im“ ist nicht „mi“
   const vs=selbstlaut(s),vt=selbstlaut(t),vok=vs===vt||vs===PAAR[vt];
   if(!vok)return false;
   const ms=mitlaut(s),mt=mitlaut(t);
@@ -1009,7 +1064,19 @@ function aehnlich(s,t){
   if((mt==='m'||mt==='t')&&ms==='l'&&s.indexOf('l')===t.indexOf(mt))return true;
   return false;
 }
-function bekannteEinheiten(){return silbenPool().concat(cfg.vok.filter(v=>EINZEL.includes(v)));}
+function teppichAktiv(){return modus==='lesen'&&cfg.teppich&&TEPPICHE[cfg.teppich];}
+// prüft Gehörtes (Silben-Folge v) gegen die Zielsilben: 'ok' | 'teil' (Anfang da, warten) | 'mitte' (Anfang verpasst) | ''
+function folgeTest(v,teile,A){
+  const n=teile.length,gl=(a,b)=>A(a,b);
+  for(let i=0;i+n<=v.length;i++){let ok=true;for(let j=0;j<n;j++)if(!gl(v[i+j],teile[j])){ok=false;break;}if(ok)return 'ok';}
+  for(let k=Math.min(n-1,v.length);k>=1;k--){let ok=true;for(let j=0;j<k;j++)if(!gl(v[v.length-k+j],teile[j])){ok=false;break;}if(ok)return 'teil';}
+  if(v.length<n)for(let st=1;st+v.length<=n;st++){let ok=true;for(let j=0;j<v.length;j++)if(!gl(v[j],teile[st+j])){ok=false;break;}if(ok)return 'mitte';}
+  return '';
+}
+function bekannteEinheiten(){
+  if(teppichAktiv()){const e=new Set();TEPPICHE[cfg.teppich].forEach(c=>c.toLowerCase().split(' ').forEach(t=>{if(ALIAS[t]&&!LAUT[t])e.add(t);}));return [...e];}
+  return silbenPool().concat(cfg.vok.filter(v=>EINZEL.includes(v)));
+}
 // Gegenkandidaten = alle Silben/Selbstlaute, die er schon kennt.
 // „mittel“: E/I und O/U bei gleichem Mitlaut nicht gegeneinander (das Modell verwechselt sie oft).
 function nachbarn(t){
@@ -1022,6 +1089,8 @@ function nachbarn(t){
 function voskWoerter(z){
   if(modus==='rechnen')return ZAHL_WOERTER.concat(FANG_ZAHL,['[unk]']);
   const teile=z.split(' ');if(teile.some(t=>!ALIAS[t]))return null;
+  if(teile.length===1&&LAUT[z]){const w=new Set(LAUT[z]);for(const k in LAUT)if(k!==z)LAUT[k].forEach(x=>{if(!LAUT[z].includes(x))w.add(x);});
+    FANG.filter(f=>!LAUT[z].includes(f)).forEach(f=>w.add(f));return [...w,'[unk]'];}
   const ganz=teile.join(''),w=new Set();
   teile.forEach(t=>{ALIAS[t].forEach(x=>w.add(x));nachbarn(t).forEach(s=>ALIAS[s].forEach(x=>w.add(x)));});
   if(teile.length>1)w.add(ganz);
@@ -1056,22 +1125,29 @@ function voskZielSetzen(){
       return;
     }
     if(roh)zuletztGehoert=roh;
+    if(teile.length===1&&LAUT[z]){
+      if(ws.some(x=>LAUT[z].includes(x))){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
+      const anders=ws.filter(x=>x!=='[unk]'&&Object.keys(LAUT).some(k=>LAUT[k].includes(x)));
+      if(anders.length&&!frueh)falsch(anders.join(' '));else zeigeGehoert('Sag den Laut ganz deutlich 🙂');
+      return;
+    }
     const g=gelernt[z]||[];
     if((teile.length>1&&ws.includes(teile.join('')))||ws.some(x=>x!=='[unk]'&&g.includes(norm(x)))){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
-    const erkannt=ws.map(x=>ALIAS_RUECK[x]).filter(Boolean);
+    const erkannt=ws.map(x=>ALIAS_RUECK[x]).filter(e=>e&&(!LAUT[e]||teile.includes(e)));
     if(!erkannt.length){zeigeGehoert('Nicht ganz verstanden – nochmal 🙂');return;}
     const jetzt=Date.now();if(jetzt-voskLetzt>4000)voskVerlauf=[];voskLetzt=jetzt;
-    voskVerlauf=voskVerlauf.concat(erkannt).slice(-4);
+    voskVerlauf=voskVerlauf.concat(erkannt).slice(-6);
     const v=voskVerlauf;
     const A=aehnlich;
     if(teile.length===1){
       if(erkannt.some(e=>A(e,teile[0]))){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
     }else{
-      for(let i=0;i+1<v.length;i++)if(A(v[i],teile[0])&&A(v[i+1],teile[1])){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
+      const f=folgeTest(v,teile,A);
+      if(f==='ok'){treffer(anzeigeText(runde[pos]),'offline',roh);return;}
       const l=v[v.length-1];
-      const doppelt=!A(teile[0],teile[1])&&v.length>=2&&A(v[v.length-2],teile[0])&&A(l,teile[0]);
-      if(!doppelt&&A(l,teile[0])){zeigeGehoert('… '+teile[0]+' …');return;}          // erste Silbe da, warte auf zweite
-      if(v.length===1&&A(l,teile[1])){zeigeGehoert('… '+teile[1]+' …');return;}      // Anfang evtl. verpasst
+      const doppelt=f==='teil'&&!A(teile[0],teile[1])&&v.length>=2&&A(v[v.length-2],teile[0])&&A(l,teile[0]);
+      if(f==='teil'&&!doppelt){zeigeGehoert('… '+v.slice(-(teile.length-1)).join(' ')+' …');return;}   // Anfang da, warte auf den Rest
+      if(f==='mitte'){zeigeGehoert('… '+v.join(' ')+' …');return;}                                      // Anfang evtl. verpasst
     }
     if(frueh){zeigeGehoert('Gehört: „'+erkannt.join(' ')+'“');voskVerlauf=[];return;}
     falsch(erkannt.join(' '));voskVerlauf=[];
@@ -1115,6 +1191,9 @@ $('einstBtn').onclick=e=>{
   e.currentTarget.blur();
   entwurf=JSON.parse(JSON.stringify(cfg));
   chips('konsChips',KONSONANTEN,'kons');chips('vokChips',VOKALE,'vok');
+  const ts=$('teppich');if(ts.options.length<2)Object.keys(TEPPICHE).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' ('+TEPPICHE[n].length+' Felder)';ts.appendChild(o);});
+  ts.value=TEPPICHE[cfg.teppich]?cfg.teppich:'zufall';
+  $('dreierAn').checked=cfg.dreier;$('mitlautAn').checked=cfg.mitlautAllein;$('kleineAn').checked=cfg.kleineWoerter;
   document.querySelectorAll('input[name=schrift]').forEach(r=>r.checked=r.value===cfg.schrift);
   $('anzahl').value=cfg.anzahl;$('spielAn').checked=cfg.spiel;$('selbstlauteAn').checked=cfg.selbstlaute;$('woerterAn').checked=cfg.woerter;
   $('umgekehrt').checked=cfg.umgekehrt;$('grosszuegig').checked=cfg.grosszuegig;$('sprache').value=cfg.sprache;$('strenge').value=cfg.strenge;
@@ -1128,10 +1207,12 @@ $('speichern').onclick=()=>{
   if(!entwurf.kons.length||!entwurf.vok.length){alert('Bitte mindestens einen Mitlaut und einen Selbstlaut auswählen.');return;}
   entwurf.schrift=(document.querySelector('input[name=schrift]:checked')||{}).value||'gemischt';
   entwurf.anzahl=parseInt($('anzahl').value);entwurf.spiel=$('spielAn').checked;entwurf.selbstlaute=$('selbstlauteAn').checked;entwurf.woerter=$('woerterAn').checked;
+  entwurf.teppich=$('teppich').value;entwurf.dreier=$('dreierAn').checked;entwurf.mitlautAllein=$('mitlautAn').checked;entwurf.kleineWoerter=$('kleineAn').checked;
   entwurf.umgekehrt=$('umgekehrt').checked;entwurf.grosszuegig=$('grosszuegig').checked;entwurf.sprache=$('sprache').value;entwurf.strenge=$('strenge').value;entwurf.mathAnzahl=parseInt($('mathAnzahl').value);
   if(rec&&rec.lang!==entwurf.sprache){rec.lang=entwurf.sprache;try{rec.stop();}catch(x){}}
   cfg=entwurf;lsSet('cfg2',cfg);neueRunde();dlg.close();
 };
+$('teppichReset').onclick=()=>{const n=$('teppich').value;if(!TEPPICHE[n])return;if(confirm(n+' wieder bei Feld 1 beginnen?')){const tp=lsGet('teppichPos',{});tp[n]=0;lsSet('teppichPos',tp);}};
 $('gelerntReset').onclick=()=>{if(confirm('Alle gelernten Aussprachen vergessen?')){gelernt={};lsSet('gelernt',gelernt);$('gelerntAnz').textContent=0;}};
 $('sterneReset').onclick=()=>{if(confirm('Sterne wirklich auf 0 setzen?')){sterne=0;sterneZeigen();}};
 
